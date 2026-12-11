@@ -404,7 +404,7 @@ window.BESTANDTEILE={
 "empfaenger": {
 "name": "Empfänger (= wir)",
 "text": "Hier steht unser Unternehmen. Wir haben die Leistung erhalten und müssen zahlen.",
-"woran": "Adressfeld „Rechnung an“, hier steht „Sporthaus Donaukick GmbH“.",
+"woran": "Im Adressfeld stehen Name und Anschrift unseres Unternehmens.",
 "pflicht": "Ja (Name + Anschrift)"
 },
 "empfaenger_uid": {
@@ -502,7 +502,7 @@ window.BESTANDTEILE={
 "empfaenger": {
 "name": "Empfänger (Kunde)",
 "text": "Der Kunde, der von uns etwas bekommen hat und zahlen muss.",
-"woran": "Adressfeld „Rechnung an“.",
+"woran": "Im Adressfeld stehen Name und Anschrift des Kunden.",
 "pflicht": "Ja (Name + Anschrift)"
 },
 "empfaenger_uid": {
@@ -822,7 +822,7 @@ window.BESTANDTEILE={
 "empfaenger": {
 "name": "Empfänger (= wir)",
 "text": "Hier steht unser Unternehmen. Wir haben die Leistung erhalten und müssen zahlen.",
-"woran": "Adressfeld „Rechnung an“, hier steht „Sporthaus Donaukick GmbH“.",
+"woran": "Im Adressfeld stehen Name und Anschrift unseres Unternehmens.",
 "pflicht": "Ja (Name + Anschrift)"
 },
 "empfaenger_uid": {
@@ -1008,7 +1008,7 @@ window.BESTANDTEILE={
 "empfaenger": {
 "name": "Empfänger (= wir)",
 "text": "Hier steht unser Unternehmen. Wir haben die Leistung erhalten und müssen zahlen.",
-"woran": "Adressfeld „Rechnung an“, hier steht „Sporthaus Donaukick GmbH“.",
+"woran": "Im Adressfeld stehen Name und Anschrift des Empfängers.",
 "pflicht": "Ja (Name + Anschrift)"
 },
 "positionen": {
@@ -1088,7 +1088,7 @@ function render(b,opt){
   var h='';
   if(typ==='rechnung'){
     var e=b.empfaenger||{}, titel=b.kategorie==='N'?(has('angebotsnr')?'Angebot':'Lieferschein'):'Rechnung';
-    var empf=e.name?'<div class="b-an"><small>'+(titel==='Rechnung'?'Rechnung an':titel==='Angebot'?'Angebot für':'Lieferung an')+'</small>'+F('empfaenger','<b>'+esc(e.name)+'</b>'+(opt.ohneAnschrift?'':'<br>'+esc(e.anschrift)),'div')+(e.uid?F('empfaenger_uid','UID '+esc(e.uid),'div'):'')+'</div>':'';
+    var empf=e.name?'<div class="b-an">'+F('empfaenger',esc(e.name)+(opt.ohneAnschrift?'':'<br>'+esc(e.anschrift)),'div')+(e.uid?F('empfaenger_uid','UID '+esc(e.uid),'div'):'')+'</div>':'';
     var meta='<dl class="b-meta">'+
       (has('rechnungsnr')?'<div>'+F('rechnungsnr','<dt>Rechnung Nr.</dt><dd>'+esc(b.belegnr)+'</dd>')+'</div>':'')+
       (has('lieferscheinnr')?'<div>'+F('lieferscheinnr','<dt>Lieferschein Nr.</dt><dd>'+esc(b.belegnr)+'</dd>')+'</div>':'')+
@@ -1164,7 +1164,7 @@ function render(b,opt){
       if(d==='Probefahrt-/Testtermin-Bestätigung')titel2='Terminbestätigung';
       var txtzeile=b.positionen.length&&b.positionen[0].text;
       h=kopf+'<h2 class="b-titel">'+esc(titel2)+(b.doknr?' Nr. '+esc(b.doknr):'')+'</h2>'+
-       '<div class="b-mitte">'+(e3?'<div class="b-an"><small>An</small><b>'+esc(e3.name)+'</b><br>'+esc(e3.anschrift)+'</div>':'')+'<dl class="b-meta"><div><dt>Datum</dt><dd>'+Dt(b.datum)+'</dd></div></dl></div>';
+       '<div class="b-mitte">'+(e3?'<div class="b-an">'+esc(e3.name)+'<br>'+esc(e3.anschrift)+'</div>':'')+'<dl class="b-meta"><div><dt>Datum</dt><dd>'+Dt(b.datum)+'</dd></div></dl></div>';
       if(b.positionen.length&&b.positionen[0].text){
         h+='<table class="b-sum">'+b.positionen.map(function(p,i){return '<tr'+(i===b.positionen.length-1&&b.positionen.length>1?' class="b-total"':'')+'><td>'+esc(p.text).replace(/\d{4}-\d{2}-\d{2}/g,function(m){return Dt(m)})+'</td>'+(p.betrag!=null?'<td class="r">'+E(p.betrag)+' €</td>':'')+'</tr>'}).join('')+'</table>';
         if(/Mahnung|Erinnerung/.test(d))h+='<p class="b-zus">Bitte überweisen Sie den offenen Betrag in den nächsten 7 Tagen.</p>';
