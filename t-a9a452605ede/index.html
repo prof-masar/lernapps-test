@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; font-src data:">
 <title>Beleg-App</title>
-<!-- Offline-Vorschau, Stand 5b16fd3 -->
+<!-- Offline-Vorschau -->
 <link rel="icon" href="data:,">
 <!-- Lern-Basis fest in Version 1 eingebunden -->
 <style>
@@ -232,13 +232,23 @@ function el(tag,attr){
 }
 var toastT;
 function toast(msg){var t=document.querySelector('.lb-toast');if(!t){t=el('div',{'class':'lb-toast',role:'status'});document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},2200)}
-function schliesseOverlay(){var o=document.querySelector('.lb-overlay');if(o)o.remove()}
+/* Overlay schließen. Ohne Argument wird gemeldet, dass es vom Nutzer geschlossen wurde (Hervorhebung zurücknehmen). */
+var ovAktuell=null, ovBeimSchliessen=null, ovUnterdruecke=false;
+function schliesseOverlay(intern){
+  var o=document.querySelector('.lb-overlay');
+  if(o)o.remove();
+  var war=ovAktuell; ovAktuell=null;
+  if(o&&!intern&&ovBeimSchliessen)ovBeimSchliessen(war);
+}
+function beiOverlaySchliessen(fn){ovBeimSchliessen=fn}
 /* Overlay neben einem Element; Inhalt nie auf dem Element selbst */
 /* bereich (optional): Element, in dessen Breite das Overlay bleibt (z. B. der Beleg), damit es nichts anderes verdeckt */
-function overlay(anker,titel,zeilen,bereich){
-  schliesseOverlay();
+/* opt (optional): {schluessel: Kennung des Bestandteils, ausloeser: zusätzlich angeklicktes Element (z. B. Listenknopf)} */
+function overlay(anker,titel,zeilen,bereich,opt){
+  schliesseOverlay(true);
+  opt=opt||{};
   var o=el('div',{'class':'lb-overlay',role:'dialog','aria-label':titel},
-    el('button',{'class':'zu','aria-label':'Schließen',onclick:schliesseOverlay},'×'),
+    el('button',{'class':'zu','aria-label':'Schließen',onclick:function(){schliesseOverlay()}},'×'),
     el('h3',{text:titel}),zeilen.map(function(z){return el('p',{html:z})}));
   document.body.appendChild(o);
   var r=anker.getBoundingClientRect(),w=o.offsetWidth,h=o.offsetHeight,vw=innerWidth,vh=innerHeight;
@@ -247,15 +257,45 @@ function overlay(anker,titel,zeilen,bereich){
   if(bereich){var b=bereich.getBoundingClientRect();minL=Math.max(8,b.left);maxL=Math.max(minL,Math.min(maxL,b.right-w))}
   var left=Math.min(Math.max(minL,r.left),maxL);
   o.style.top=top+'px';o.style.left=left+'px';
+  ovAktuell={anker:anker,schluessel:opt.schluessel||(anker.getAttribute&&anker.getAttribute('data-field'))||null,ausloeser:opt.ausloeser||null,bereich:bereich||null};
   return o;
 }
+/* Ist das Ziel derselbe Bestandteil wie der gerade erklärte? */
+function ovGleicherTeil(t,ziel){
+  var a=ovAktuell; if(!a||!ziel)return false;
+  if(a.ausloeser&&(a.ausloeser===ziel||a.ausloeser.contains(ziel)))return true;
+  var f=t.closest&&t.closest('[data-field]');
+  if(f&&a.schluessel&&f.getAttribute('data-field')===a.schluessel&&(!a.bereich||a.bereich.contains(f)))return true;
+  var k=t.closest&&t.closest('[data-teil]');
+  if(k&&a.schluessel&&k.getAttribute('data-teil')===a.schluessel)return true;
+  return !!(a.anker&&(a.anker===ziel||a.anker.contains(ziel)));
+}
+/* Tippen/Klicken (Maus und Touch) außerhalb von Overlay und Bestandteil schließt das Overlay; erneutes Tippen auf denselben Bestandteil auch.
+   Ein anderer Bestandteil wird von der App selbst behandelt (Wechsel der Erklärung). */
+document.addEventListener('click',function(ev){
+  if(ovUnterdruecke){ovUnterdruecke=false;ev.stopPropagation();ev.preventDefault();
+    var z=ev.target; if(z instanceof Element&&!z.closest('.lb-overlay')&&ovGleicherTeil(z,z))schliesseOverlay();
+    return}
+  if(!document.querySelector('.lb-overlay')||!ovAktuell)return;
+  var t=ev.target; if(!(t instanceof Element))return;
+  if(t.closest('.lb-overlay'))return;
+  if(ovGleicherTeil(t,t)){schliesseOverlay();return}
+  if(t.closest('[data-field],[data-teil]'))return;
+  schliesseOverlay();
+},true);
+document.addEventListener('pointerdown',function(ev){
+  if(!document.querySelector('.lb-overlay')||!ovAktuell)return;
+  var t=ev.target; if(!(t instanceof Element))return;
+  /* Beim erneuten Tippen auf denselben Bestandteil den folgenden Klick abfangen, damit die App ihn nicht neu öffnet */
+  if(!t.closest('.lb-overlay')&&ovGleicherTeil(t,t)){ovUnterdruecke=true;setTimeout(function(){ovUnterdruecke=false},700)}
+},true);
 function sterneHtml(n){var s='';for(var i=0;i<3;i++)s+=i<n?'★':'<span class="leer">★</span>';return '<span class="lb-sterne" aria-label="'+n+' von 3 Sternen">'+s+'</span>'}
 function euro(n,vorzeichen){if(n==null)return '';var neg=n<0;var s=Math.abs(n).toFixed(2).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');var t=s[0]+','+s[1];return (neg?'−':(vorzeichen?'+':''))+t}
 function datum(iso){if(!iso)return '';var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);return m?m[3]+'.'+m[2]+'.'+m[1]:iso}
 function heute(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 /* Leere Stelle für das spätere Lizenzsystem. Keine Anzeige, keine Anfrage. */
 var lizenz={pruefe:function(appId,teil){return Promise.resolve({frei:true})}};
-window.LernBasisV1={version:V,speicher:speicher,punkte:punkte,sterne:sterne,rng:rng,mische:mische,el:el,toast:toast,overlay:overlay,schliesseOverlay:schliesseOverlay,sterneHtml:sterneHtml,euro:euro,datum:datum,heute:heute,lizenz:lizenz};
+window.LernBasisV1={version:V,speicher:speicher,punkte:punkte,sterne:sterne,rng:rng,mische:mische,el:el,toast:toast,overlay:overlay,schliesseOverlay:schliesseOverlay,beiOverlaySchliessen:beiOverlaySchliessen,sterneHtml:sterneHtml,euro:euro,datum:datum,heute:heute,lizenz:lizenz};
 })();
 
 </script>
@@ -1376,18 +1416,18 @@ function introLevel(l){
   app.innerHTML='';app.appendChild(kopf(l,0,3));
   var box=belegBox(bsp),liste=el('ol',{'class':'teil-liste'});
   felder.forEach(function(f,i){
-    var b=el('button',{'class':'teil',onclick:function(){tippe(f)}},el('span',{'class':'nr',text:i+1}),t[f].name);liste.appendChild(el('li',{},b));
+    var b=el('button',{'class':'teil','data-teil':f,onclick:function(ev){tippe(f,ev.currentTarget)}},el('span',{'class':'nr',text:i+1}),t[f].name);liste.appendChild(el('li',{},b));
   });
-  function tippe(f){
+  function tippe(f,ausloeser){
     getippt[f]=true;leuchte(box,[f],felder.indexOf(f)+1);
     var n=box.querySelector('[data-field="'+f+'"]');
-    if(n){n.scrollIntoView({block:'nearest',behavior:'smooth'});LB.overlay(n,t[f].name,[t[f].text,'<small><b>Woran erkenne ich es?</b> '+t[f].woran+'</small>'],box)}
+    if(n){n.scrollIntoView({block:'nearest',behavior:'smooth'});LB.overlay(n,t[f].name,[t[f].text,'<small><b>Woran erkenne ich es?</b> '+t[f].woran+'</small>'],box,{schluessel:f,ausloeser:ausloeser})}
     liste.querySelectorAll('.teil')[felder.indexOf(f)].classList.add('gesehen');
     var rest=felder.filter(function(x){return !getippt[x]}).length;
     zaehler.textContent=rest?('Noch '+rest+' Bestandteile '+A('antippen','antippen')+'.'):'Alle Bestandteile entdeckt!';
     weiter.hidden=!!rest;
   }
-  box.addEventListener('click',function(ev){var n=ev.target.closest('[data-field]');if(n&&felder.indexOf(n.getAttribute('data-field'))>=0)tippe(n.getAttribute('data-field'))});
+  box.addEventListener('click',function(ev){var n=ev.target.closest('[data-field]');if(n&&felder.indexOf(n.getAttribute('data-field'))>=0)tippe(n.getAttribute('data-field'),n)});
   var zaehler=el('p',{'class':'zaehler',text:'Noch '+felder.length+' Bestandteile antippen.'});
   var weiter=el('button',{'class':'lb-btn',hidden:true,onclick:function(){LB.schliesseOverlay();zuordnen()}},'Weiter zu Teil 2 →');
   app.appendChild(el('div',{'class':'aufgabe'},el('div',{'class':'spalte-beleg'},box),el('div',{'class':'spalte-frage'},
@@ -1582,6 +1622,12 @@ function route(){
 addEventListener('hashchange',route);
 document.getElementById('gross').addEventListener('click',function(){document.body.classList.toggle('lb-beamer');this.setAttribute('aria-pressed',document.body.classList.contains('lb-beamer'))});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')LB.schliesseOverlay()});
+LB.beiOverlaySchliessen(function(war){
+  /* Entdecken (Teil 1): nur die gerade erklärte Hervorhebung zurücknehmen; Zuordnen/Plus-Minus behalten ihre Aufgabenmarkierung */
+  var teile=document.querySelector('.teil-liste');
+  if(teile){document.querySelectorAll('.leuchtet').forEach(function(n){n.classList.remove('leuchtet');n.removeAttribute('data-nr')});return}
+  if(war&&war.anker){document.querySelectorAll('.leuchtet').forEach(function(n){n.classList.remove('leuchtet');n.removeAttribute('data-nr')})}
+});
 route();
 window.__BA={LV:LV,WELTEN:WELTEN,ST:function(){return ST}};
 })();
