@@ -228,6 +228,8 @@ body.lb-beamer .fs-name{font-size:2rem}
  .beleg .bon-bar,.beleg .zeile[data-field=zahlungsart]{min-height:48px}
 }
 @media (max-width:820px){.beleg .k-tab td{padding-top:12px;padding-bottom:12px}}
+/* Summenzeilen (span.zeile) bleiben Flex, damit der Betrag rechtsbündig steht; die 44-px-Fläche liefert ::after */
+@media (max-width:820px){.beleg span.zeile[data-field]{display:flex}}
 
 </style>
 </head>
